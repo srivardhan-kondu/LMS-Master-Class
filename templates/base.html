@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Library Management System{% endblock %}</title>
+    <!-- Bootstrap CSS (primary with SRI) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <!-- Bootstrap CSS fallback with SRI (Fix #11) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" integrity="sha512-t4GWSVZO1eC8BM339Xd7Uphw5s17a86tIZIj8qRxhnKub6WoyhnrxeCIMeAqBPgdZGlCcG2PrZjMc+Wr78+5Jg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- FontAwesome with SRI (Fix #11) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="d-flex" id="wrapper">
+        <!-- Sidebar -->
+        {% if current_user.is_authenticated %}
+        <nav id="sidebar" class="text-dark">
+            <div class="sidebar-header d-flex align-items-center">
+                <i class="fa-solid fa-book-open fa-2x text-gradient-primary me-2"></i>
+                <h4 class="m-0 font-weight-bold text-dark">LMS Portal</h4>
+            </div>
+            <ul class="list-unstyled components">
+                <li class="{% if request.endpoint == 'auth.dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('auth.dashboard') }}"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+                </li>
+                <li class="{% if request.endpoint == 'books.list_books' %}active{% endif %}">
+                    <a href="{{ url_for('books.list_books') }}"><i class="fa-solid fa-book"></i> Books</a>
+                </li>
+                <li class="{% if request.endpoint == 'members.list_members' %}active{% endif %}">
+                    <a href="{{ url_for('members.list_members') }}"><i class="fa-solid fa-users"></i> Members</a>
+                </li>
+                <li class="{% if request.endpoint == 'transactions.list_transactions' %}active{% endif %}">
+                    <a href="{{ url_for('transactions.list_transactions') }}"><i class="fa-solid fa-right-left"></i> Transactions</a>
+                </li>
+                <li class="{% if request.endpoint == 'reports.show_reports' %}active{% endif %}">
+                    <a href="{{ url_for('reports.show_reports') }}"><i class="fa-solid fa-chart-pie"></i> Reports</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+
+        <!-- Page Content -->
+        <div id="content" class="flex-grow-1">
+            {% if current_user.is_authenticated %}
+            <nav class="navbar navbar-expand-lg navbar-custom">
+                <div class="container-fluid p-0">
+                    <button type="button" id="sidebarCollapse" class="btn btn-outline-secondary me-3 d-lg-none">
+                        <i class="fas fa-align-left"></i>
+                    </button>
+                    <span class="fs-5 text-secondary">Welcome, <strong>{{ current_user.username }}</strong> <span class="badge bg-primary ms-1">{{ current_user.role }}</span></span>
+                    
+                    <div class="ms-auto">
+                        <!-- Fix #10: Logout must be POST to prevent CSRF-able session termination -->
+                        <form action="{{ url_for('auth.logout') }}" method="POST" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="fa-solid fa-right-from-bracket"></i> Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </nav>
+            {% endif %}
+
+            <div class="container-fluid p-4">
+                <!-- Flash messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const sidebarCollapse = document.getElementById('sidebarCollapse');
+            if (sidebarCollapse) {
+                sidebarCollapse.addEventListener('click', function () {
+                    document.getElementById('sidebar').classList.toggle('active');
+                    document.getElementById('content').classList.toggle('active');
+                });
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Library Management System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="text-gradient-primary">Dashboard Analytics</h2>
+        <p class="text-muted">Real-time statistics and overview of library operations.</p>
+    </div>
+</div>
+
+<!-- Stats cards -->
+<div class="row g-4 mb-5">
+    <div class="col-xl-3 col-md-6">
+        <div class="card glass-card h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase mb-1">Total Books</h6>
+                    <h3 class="mb-0 font-weight-bold">{{ total_books }}</h3>
+                </div>
+                <div class="bg-primary bg-opacity-10 p-3 rounded-3 text-primary">
+                    <i class="fa-solid fa-book fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card glass-card h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase mb-1">Available Books</h6>
+                    <h3 class="mb-0 font-weight-bold">{{ available_books }}</h3>
+                </div>
+                <div class="bg-success bg-opacity-10 p-3 rounded-3 text-success">
+                    <i class="fa-solid fa-circle-check fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card glass-card h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase mb-1">Issued Books</h6>
+                    <h3 class="mb-0 font-weight-bold">{{ issued_books }}</h3>
+                </div>
+                <div class="bg-warning bg-opacity-10 p-3 rounded-3 text-warning">
+                    <i class="fa-solid fa-right-left fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card glass-card h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase mb-1">Total Members</h6>
+                    <h3 class="mb-0 font-weight-bold">{{ total_members }}</h3>
+                </div>
+                <div class="bg-info bg-opacity-10 p-3 rounded-3 text-info">
+                    <i class="fa-solid fa-users fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Chart Card -->
+    <div class="col-lg-6">
+        <div class="card glass-card p-4 h-100">
+            <h5 class="mb-4 text-gradient-primary">Category Distribution</h5>
+            <div style="height: 300px; display: flex; justify-content: center; align-items: center;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions Card -->
+    <div class="col-lg-6">
+        <div class="card glass-card p-4 h-100">
+            <h5 class="mb-4 text-gradient-primary">Quick Shortcuts</h5>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <a href="{{ url_for('books.list_books') }}" class="card text-center p-4 border border-secondary bg-light bg-opacity-50 text-decoration-none text-dark hover-shadow rounded-4">
+                        <i class="fa-solid fa-book fa-3x text-primary mb-3"></i>
+                        <h6>Manage Books</h6>
+                    </a>
+                </div>
+                <div class="col-sm-6">
+                    <a href="{{ url_for('members.list_members') }}" class="card text-center p-4 border border-secondary bg-light bg-opacity-50 text-decoration-none text-dark hover-shadow rounded-4">
+                        <i class="fa-solid fa-users fa-3x text-success mb-3"></i>
+                        <h6>Manage Members</h6>
+                    </a>
+                </div>
+                <div class="col-sm-6">
+                    <a href="{{ url_for('transactions.list_transactions') }}" class="card text-center p-4 border border-secondary bg-light bg-opacity-50 text-decoration-none text-dark hover-shadow rounded-4">
+                        <i class="fa-solid fa-right-left fa-3x text-warning mb-3"></i>
+                        <h6>Issue/Return Books</h6>
+                    </a>
+                </div>
+                <div class="col-sm-6">
+                    <a href="{{ url_for('reports.show_reports') }}" class="card text-center p-4 border border-secondary bg-light bg-opacity-50 text-decoration-none text-dark hover-shadow rounded-4">
+                        <i class="fa-solid fa-chart-pie fa-3x text-info mb-3"></i>
+                        <h6>View Reports</h6>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        const labels = {{ categories_labels | tojson }};
+        const counts = {{ categories_counts | tojson }};
+        
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Books per Category',
+                    data: counts,
+                    backgroundColor: [
+                        'rgba(99, 102, 241, 0.75)',
+                        'rgba(14, 165, 233, 0.75)',
+                        'rgba(16, 185, 129, 0.75)',
+                        'rgba(245, 158, 11, 0.75)',
+                        'rgba(239, 68, 68, 0.75)',
+                        'rgba(168, 85, 247, 0.75)'
+                    ],
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: {
+                                family: 'Outfit',
+                                size: 12
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

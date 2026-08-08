@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}Library Reports - LMS{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="text-gradient-primary">Management Reports</h2>
+        <p class="text-muted">Generate and query detailed stock, membership, and financial statements.</p>
+    </div>
+</div>
+
+<!-- Summary metrics for reports -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card glass-card p-4 h-100">
+            <h6 class="text-muted text-uppercase mb-2">Book Stock Status</h6>
+            <div class="d-flex align-items-baseline mb-3">
+                <h3 class="mb-0 font-weight-bold">{{ total_books }}</h3>
+                <span class="text-muted ms-2">Unique Titles</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ (available_copies / total_copies * 100)|int if total_copies > 0 else 100 }}%"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2" style="font-size: 0.85rem;">
+                <span class="text-success">{{ available_copies }} Available</span>
+                <span class="text-warning">{{ issued_copies }} Issued</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card glass-card p-4 h-100">
+            <h6 class="text-muted text-uppercase mb-2">Membership Status</h6>
+            <div class="d-flex align-items-baseline mb-3">
+                <h3 class="mb-0 font-weight-bold">{{ total_members }}</h3>
+                <span class="text-muted ms-2">Total Users</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+                <div class="progress-bar bg-success" role="progressbar" style="width: {{ (active_members / total_members * 100)|int if total_members > 0 else 100 }}%"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2" style="font-size: 0.85rem;">
+                <span class="text-success">{{ active_members }} Active</span>
+                <span class="text-danger">{{ inactive_members }} Inactive</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card glass-card p-4 h-100">
+            <h6 class="text-muted text-uppercase mb-2">Fines Overview</h6>
+            <div class="d-flex align-items-baseline mb-3">
+                <h3 class="mb-0 font-weight-bold">${{ "%.2f"|format(total_fine_collected) }}</h3>
+                <span class="text-muted ms-2">Collected</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+                <div class="progress-bar bg-warning" role="progressbar" style="width: 50%"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2" style="font-size: 0.85rem;">
+                <span class="text-danger">Outstanding: ${{ "%.2f"|format(outstanding_fine) }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report selector / dynamic viewer -->
+<div class="row">
+    <div class="col-lg-3 mb-4">
+        <div class="card glass-card p-3">
+            <h6 class="text-muted text-uppercase px-2 mb-3">Available Reports</h6>
+            <div class="list-group list-group-flush">
+                <button type="button" class="list-group-item list-group-item-action border-0 rounded-3 mb-1 active py-2.5" onclick="loadReport('books')">
+                    <i class="fa-solid fa-book me-2 text-primary"></i>Book Stock Details
+                </button>
+                <button type="button" class="list-group-item list-group-item-action border-0 rounded-3 mb-1 py-2.5" onclick="loadReport('members')">
+                    <i class="fa-solid fa-users me-2 text-success"></i>Member Activity
+                </button>
+                <button type="button" class="list-group-item list-group-item-action border-0 rounded-3 mb-1 py-2.5" onclick="loadReport('fines')">
+                    <i class="fa-solid fa-receipt me-2 text-danger"></i>Fine Collection Logs
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-9">
+        <div class="card glass-card p-4">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <h5 class="m-0 font-weight-bold text-dark" id="reportTitle">Book Stock Details</h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="exportData()"><i class="fa-solid fa-download me-1.5"></i>Export JSON</button>
+            </div>
+            
+            <div class="table-responsive" style="max-height: 450px;">
+                <table class="table table-hover table-custom" id="reportTable">
+                    <thead id="reportTableHead">
+                        <!-- Dynamic -->
+                    </thead>
+                    <tbody id="reportTableBody">
+                        <!-- Dynamic -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentReport = 'books';
+    let currentData = [];
+
+    document.addEventListener("DOMContentLoaded", function () {
+        loadReport('books');
+    });
+
+    function loadReport(reportName) {
+        currentReport = reportName;
+        
+        // Update list active states
+        const buttons = document.querySelectorAll('.list-group-item');
+        buttons.forEach(btn => btn.classList.remove('active'));
+        event?.currentTarget?.classList?.add('active');
+        
+        const title = document.getElementById('reportTitle');
+        const head = document.getElementById('reportTableHead');
+        const body = document.getElementById('reportTableBody');
+        body.innerHTML = `<tr><td colspan="10" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>`;
+        
+        let url = '';
+        if (reportName === 'books') {
+            title.textContent = 'Book Stock Details';
+            url = "{{ url_for('reports.book_report_json') }}";
+        } else if (reportName === 'members') {
+            title.textContent = 'Member Activity';
+            url = "{{ url_for('reports.member_report_json') }}";
+        } else if (reportName === 'fines') {
+            title.textContent = 'Fine Collection Logs';
+            url = "{{ url_for('reports.fines_report_json') }}";
+        }
+        
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                currentData = data;
+                body.innerHTML = '';
+                
+                if (data.length === 0) {
+                    head.innerHTML = '';
+                    body.innerHTML = `<tr><td class="text-center py-4 text-muted">No records found.</td></tr>`;
+                    return;
+                }
+                
+                if (reportName === 'books') {
+                    head.innerHTML = `
+                        <tr>
+                            <th>Book ID</th>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>ISBN</th>
+                            <th>Category</th>
+                            <th>Total Quantity</th>
+                            <th>Available</th>
+                        </tr>
+                    `;
+                    data.forEach(item => {
+                        body.innerHTML += `
+                            <tr>
+                                <td>${item.id}</td>
+                                <td><strong>${item.title}</strong></td>
+                                <td>${item.author}</td>
+                                <td><code>${item.isbn}</code></td>
+                                <td>${item.category}</td>
+                                <td>${item.quantity}</td>
+                                <td>${item.available}</td>
+                            </tr>
+                        `;
+                    });
+                } else if (reportName === 'members') {
+                    head.innerHTML = `
+                        <tr>
+                            <th>Member ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Membership</th>
+                            <th>Status</th>
+                            <th>Total Issues</th>
+                        </tr>
+                    `;
+                    data.forEach(item => {
+                        body.innerHTML += `
+                            <tr>
+                                <td>${item.id}</td>
+                                <td><strong>${item.name}</strong></td>
+                                <td>${item.email}</td>
+                                <td>${item.membership_type}</td>
+                                <td><span class="badge ${item.status === 'Active' ? 'badge-active' : 'badge-inactive'}">${item.status}</span></td>
+                                <td>${item.total_issues}</td>
+                            </tr>
+                        `;
+                    });
+                } else if (reportName === 'fines') {
+                    head.innerHTML = `
+                        <tr>
+                            <th>Return ID</th>
+                            <th>Member Name</th>
+                            <th>Book Title</th>
+                            <th>Return Date</th>
+                            <th>Fine Paid</th>
+                        </tr>
+                    `;
+                    data.forEach(item => {
+                        body.innerHTML += `
+                            <tr>
+                                <td>${item.return_id}</td>
+                                <td><strong>${item.member}</strong></td>
+                                <td>${item.book}</td>
+                                <td>${item.return_date}</td>
+                                <td class="text-danger font-weight-bold">$${item.fine.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            })
+            .catch(err => {
+                body.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-danger">Error loading report records.</td></tr>`;
+            });
+    }
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentData, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `lms_report_${currentReport}_export.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+</script>
+{% endblock %}
