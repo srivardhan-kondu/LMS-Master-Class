@@ -155,6 +155,53 @@ def test_deactivating_member_blocks_future_issues(client, login, member, book, r
     assert BookIssue.query.count() == 0
 
 
+@pytest.mark.parametrize('field,bad_value', [
+    ('name', ''),
+    ('name', 'n' * 151),
+    ('email', 'not-an-email'),
+    ('email', 'a' * 92 + '@test.com'),
+    ('phone', '123'),
+    ('phone', 'abcdefgh'),
+])
+def test_edit_member_rejects_invalid_input(client, login, member, refresh,
+                                           valid_member_form, field, bad_value):
+    """Invalid edits must leave the stored record completely untouched."""
+    login('Librarian')
+    m = member(email='keep@example.com', name='Keep Me')
+
+    payload = dict(valid_member_form, email='keep@example.com')
+    payload[field] = bad_value
+
+    client.post(f'/members/edit/{m.id}', data=payload, follow_redirects=True)
+    refresh()
+
+    assert m.name == 'Keep Me'
+    assert m.email == 'keep@example.com'
+
+
+def test_edit_member_keeps_current_membership_type_when_invalid(client, login,
+                                                                member, refresh,
+                                                                valid_member_form):
+    """Unlike add (which defaults to Regular), edit falls back to the EXISTING
+    value when the submitted type is not in the allow-list (members.py:143-145)."""
+    login('Librarian')
+    m = member(email='prem@example.com', membership_type='Premium')
+
+    client.post(f'/members/edit/{m.id}',
+                data=dict(valid_member_form, email='prem@example.com',
+                          membership_type='Platinum'),
+                follow_redirects=True)
+    refresh()
+    assert m.membership_type == 'Premium'
+
+
+@pytest.mark.parametrize('page_param', ['abc', '', '0', '-3'])
+def test_members_page_parameter_falls_back_to_one(client, login, captured, page_param):
+    login('Librarian')
+    client.get(f'/members?page={page_param}')
+    assert captured[-1][1]['pagination'].page == 1
+
+
 def test_edit_nonexistent_member_returns_404(client, login, valid_member_form):
     login('Librarian')
     assert client.post('/members/edit/99999', data=valid_member_form).status_code == 404

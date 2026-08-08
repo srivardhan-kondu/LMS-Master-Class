@@ -249,6 +249,35 @@ def test_list_view_offers_only_active_members_and_stocked_books(client, login,
     assert {b.isbn for b in context['available_books']} == {'INSTOCK-1'}
 
 
+@pytest.mark.parametrize('page_param', ['abc', '', '2.5', '-1'])
+def test_transactions_page_parameter_falls_back_to_one(client, login, captured,
+                                                       page_param):
+    login('Librarian')
+    client.get(f'/transactions?page={page_param}')
+    assert captured[-1][1]['pagination'].page == 1
+
+
+def test_concurrent_issue_loses_the_race_gracefully(client, login, book, member,
+                                                    mocker):
+    """Simulates the interleaving the atomic UPDATE guards against: stock passes
+    the availability check, then another request drains it before the decrement.
+    The guarded UPDATE matches zero rows and the request must abort cleanly
+    without creating an issue record (transactions.py:122-124)."""
+    login('Librarian')
+    b, m = book(qty=1), member()
+
+    mocker.patch('routes.transactions.db.session.execute',
+                 return_value=mocker.Mock(rowcount=0))
+
+    response = client.post('/issue-book',
+                           data={'member_id': m.id, 'book_id': b.id},
+                           follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b'race condition avoided' in response.data
+    assert BookIssue.query.count() == 0
+
+
 def test_list_view_orders_by_issue_date_descending(client, login, book, member,
                                                    captured):
     login('Librarian')

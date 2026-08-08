@@ -99,6 +99,20 @@ def test_cleanup_evicts_stale_ips():
     assert '10.0.0.8' in auth._login_attempts
 
 
+def test_cleanup_caps_total_tracked_ips():
+    """Beyond _MAX_TRACKED_IPS the oldest-activity IPs are evicted, so a flood of
+    distinct source addresses cannot grow the dict without bound (auth.py:36-39)."""
+    now = time.time()
+    auth._login_attempts.clear()
+    for i in range(auth._MAX_TRACKED_IPS + 500):
+        auth._login_attempts[f'10.1.{i // 256}.{i % 256}'] = [now - (i % 100)]
+
+    auth._last_cleanup = 0.0
+    auth._cleanup_old_attempts()
+
+    assert len(auth._login_attempts) <= auth._MAX_TRACKED_IPS
+
+
 def test_cleanup_is_throttled():
     """A second cleanup inside the interval is a no-op."""
     auth._last_cleanup = 0.0
