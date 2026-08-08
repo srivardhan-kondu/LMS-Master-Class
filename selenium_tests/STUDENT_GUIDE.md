@@ -25,28 +25,34 @@ ChromeDriver — Selenium 4.6+ fetches the right one automatically.
 
 ---
 
-## 1. Install (once)
+## 1. Get the code and install (once)
 
 ### macOS / Linux
 ```bash
-cd LMS
+git clone https://github.com/srivardhan-kondu/LMS-Master-Class.git
+cd LMS-Master-Class
 python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
 ./venv/bin/pip install -r requirements-dev.txt
-./venv/bin/pip install selenium pytest-html
 ```
 
 ### Windows (PowerShell)
 ```powershell
-cd LMS
+git clone https://github.com/srivardhan-kondu/LMS-Master-Class.git
+cd LMS-Master-Class
 python -m venv venv
 .\venv\Scripts\pip install -r requirements.txt
 .\venv\Scripts\pip install -r requirements-dev.txt
-.\venv\Scripts\pip install selenium pytest-html
 ```
+
+`requirements-dev.txt` installs Selenium too. You do **not** need to download
+ChromeDriver — Selenium fetches the matching one automatically.
 
 From here on, wherever this guide says `./venv/bin/python`, Windows users type
 `.\venv\Scripts\python` instead.
+
+> The repository does not include `venv/` or the database — both are
+> machine-specific. You build them in steps 1 and 2.
 
 ---
 
