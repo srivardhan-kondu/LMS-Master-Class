@@ -104,7 +104,7 @@ def test_reports_page_itself_is_open_to_the_member_role(member_browser):
     endpoints do), so a Member can read the aggregate financial figures.
     Confirm against the SRS — if that is unintended it is a real defect."""
     page = ReportsPage(member_browser).open()
-    assert 'Fines Overview' in page.stat_headings()
+    assert page.has_stat_heading('Fines Overview')
 
 
 # --------------------------------------------------------------------------

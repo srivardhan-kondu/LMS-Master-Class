@@ -38,8 +38,8 @@ def test_report_table_is_empty_because_csp_blocks_the_script(browser):
 
     assert page.report_js_available() is False, \
         'loadReport is now defined — UI-2 may be fixed; flip the xfail above'
-    assert page.report_rows_html() == '', \
-        'the report tbody now has content — UI-2 may be fixed'
+    assert page.report_row_count() == 0, \
+        'the report tbody now has data rows — UI-2 may be fixed'
     assert page.csp_violations(), 'expected CSP violations in the console'
 
 
@@ -61,7 +61,7 @@ def test_report_endpoints_still_work_when_read_directly(browser):
 ])
 def test_reports_page_renders_its_stat_panels(browser, heading):
     """These come from the server-rendered template, so CSP does not affect them."""
-    assert heading in ReportsPage(browser).open().stat_headings()
+    assert ReportsPage(browser).open().has_stat_heading(heading)
 
 
 def test_reports_page_shows_a_default_report_title(browser):
@@ -76,7 +76,7 @@ def test_reports_page_shows_a_default_report_title(browser):
     'Total Books', 'Available Books', 'Issued Books', 'Total Members',
 ])
 def test_dashboard_renders_every_metric_tile(browser, tile):
-    assert tile in DashboardPage(browser).open().tiles()
+    assert DashboardPage(browser).open().has_tile(tile)
 
 
 def test_dashboard_renders_a_chart_canvas(browser):

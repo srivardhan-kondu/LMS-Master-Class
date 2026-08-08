@@ -1,25 +1,38 @@
-# Byte-compiled / cache
+# --- Python ---
 __pycache__/
 *.py[cod]
-*$py.class
+*.egg-info/
+.Python
 
-# Virtual environment
+# --- Virtual environment (platform-specific: never commit) ---
 venv/
-.venv/
 env/
+.venv/
 
-# Test / coverage artifacts
-.coverage
-.coverage.*
-htmlcov/
+# --- Database ---
+# instance/library.db holds seeded users' password hashes and local test data.
+# Recreate it with seed.py instead of committing it.
+instance/
+*.db
+*.sqlite3
+
+# --- Test artefacts ---
 .pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+report.html
 .hypothesis/
+.mutmut-cache
+selenium_tests/screenshots/
 
-# Environment
+# --- Environment / secrets ---
 .env
 .env.*
+!.env.example
 
-# OS / editor
-.DS_Store
-.idea/
+# --- Editors & OS ---
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db
